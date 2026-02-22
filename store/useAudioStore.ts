@@ -1,5 +1,5 @@
 import { LiveManager } from "@/services/liveManager";
-import { ConnectionState } from "@/types";
+import { ConnectionState, TranscriptItem } from "@/types";
 import { connect } from "http2";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
@@ -9,6 +9,7 @@ type audioStore = {
   liveManagerInstance: LiveManager | null;
   isMuted: boolean;
   error: string | null;
+  transcript: TranscriptItem[];
   connect: () => Promise<void>;
   toggleMute: () => void;
 };
@@ -19,6 +20,7 @@ export const useAudioStore = create<audioStore>()(
     error: null,
     isMuted: false,
     liveManagerInstance: null,
+    transcript: [],
     toggleMute: () => {
       const state = get();
       set({ isMuted: !state.isMuted });
@@ -51,6 +53,36 @@ export const useAudioStore = create<audioStore>()(
         manager = new LiveManager({
           onStateChange: (state) => set({ connectionState: state }),
           onError: (error) => set({ error: error }),
+          onTranscript: (sender, text, isPartial) => {
+            return set((state) => {
+              const newTranscriptItem = [...state.transcript];
+
+              const existingIndex = newTranscriptItem.findLastIndex(
+                (item) => item.sender === sender && item.isPartial,
+              );
+
+              if (existingIndex !== -1) {
+                newTranscriptItem[existingIndex] = {
+                  ...newTranscriptItem[existingIndex],
+                  text,
+                  isPartial,
+                };
+
+                return { transcript: newTranscriptItem };
+              } else {
+                if (text) {
+                  newTranscriptItem.push({
+                    id: crypto.randomUUID(),
+                    sender,
+                    text,
+                    isPartial,
+                  });
+
+                  return { transcript: newTranscriptItem };
+                }
+              }
+            });
+          },
         });
 
         set({ liveManagerInstance: manager });

@@ -25,6 +25,8 @@ export class LiveManager {
   private sources = new Set<AudioBufferSourceNode>();
   private callbacks: LiveManagerCallbacks;
   private isMuted: boolean = false;
+  private inputTranscription: string = "";
+  private outputTranscription: string = "";
   constructor(callbacks: LiveManagerCallbacks) {
     this.ai = new GoogleGenAI({
       apiKey: process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY,
@@ -39,6 +41,8 @@ export class LiveManager {
       this.callbacks.onStateChange(ConnectionState.CONNECTING);
       const config = {
         responseModalities: [Modality.AUDIO],
+        outputAudioTranscription: {},
+        inputAudioTranscription: {},
         systemInstruction:
           "You are a helpful assistant that provides concise answers.",
       };
@@ -125,6 +129,27 @@ export class LiveManager {
     if (serverContent?.interrupted) {
       await this.stopAllAudio();
       return;
+    }
+
+    if (serverContent?.inputTranscription?.text) {
+      this.inputTranscription += serverContent.inputTranscription.text;
+      this.callbacks.onTranscript("user", this.inputTranscription, true);
+    }
+
+    if (serverContent?.outputTranscription?.text) {
+      this.outputTranscription += serverContent.outputTranscription.text;
+      this.callbacks.onTranscript("model", this.outputTranscription, true);
+    }
+
+    if (serverContent?.turnComplete) {
+      if (this.inputTranscription) {
+        this.callbacks.onTranscript("user", this.inputTranscription, false);
+        this.inputTranscription = "";
+      }
+      if (this.outputTranscription) {
+        this.callbacks.onTranscript("model", this.outputTranscription, false);
+        this.outputTranscription = "";
+      }
     }
 
     const base64Data = serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
