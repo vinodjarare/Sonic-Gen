@@ -11,11 +11,11 @@ import { useAudioStore } from "@/store/useAudioStore";
 
 function ControlsPanel() {
   const [selectedDevice, setSelectedDevice] = useState<string>("");
-  const {connect} = useAudioStore();
+  const {connect, toggleMute, isMuted} = useAudioStore();
   
-  const isConnected = false;
-  const isConnecting = false;
-  const isMuted = false;
+  const { connectionState, error } = useAudioStore();
+  const isConnected = connectionState === ConnectionState.CONNECTED;
+  const isConnecting = connectionState === ConnectionState.CONNECTING;
 
 
   return (
@@ -51,9 +51,7 @@ function ControlsPanel() {
           {/* 1. MUTE BUTTON (Visible only when Connected) */}
           {isConnected && (
             <Button
-              onClick={()=>{
-
-              }}
+              onClick={toggleMute}
               variant={"secondary"}
               size="icon"
               className={cn(

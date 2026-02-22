@@ -1,20 +1,29 @@
 import { LiveManager } from "@/services/liveManager";
 import { ConnectionState } from "@/types";
+import { connect } from "http2";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 
 type audioStore = {
   connectionState: ConnectionState;
   liveManagerInstance: LiveManager | null;
+  isMuted: boolean;
   error: string | null;
   connect: () => Promise<void>;
+  toggleMute: () => void;
 };
 
 export const useAudioStore = create<audioStore>()(
   devtools((set, get) => ({
     connectionState: ConnectionState.DISCONNECTED,
     error: null,
+    isMuted: false,
     liveManagerInstance: null,
+    toggleMute: () => {
+      const state = get();
+      set({ isMuted: !state.isMuted });
+      state.liveManagerInstance?.setMute(!state.isMuted);
+    },
     connect: async () => {
       const state = get();
       if (
@@ -38,7 +47,12 @@ export const useAudioStore = create<audioStore>()(
 
       let manager = state.liveManagerInstance;
       if (!manager) {
-        manager = new LiveManager();
+        //@ts-ignore
+        manager = new LiveManager({
+          onStateChange: (state) => set({ connectionState: state }),
+          onError: (error) => set({ error: error }),
+        });
+
         set({ liveManagerInstance: manager });
       }
 

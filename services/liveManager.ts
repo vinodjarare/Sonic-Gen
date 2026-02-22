@@ -4,6 +4,7 @@ import {
   decodeAudioData,
 } from "@/lib/audioUtils";
 import { INPUT_SAMPLE_RATE, MODEL, OUTPUT_SAMPLE_RATE } from "@/lib/constants";
+import { ConnectionState, LiveManagerCallbacks } from "@/types";
 import {
   GoogleGenAI,
   LiveServerMessage,
@@ -22,83 +23,100 @@ export class LiveManager {
   private inputSource: MediaStreamAudioSourceNode | null = null;
   private nextStartTime = 0;
   private sources = new Set<AudioBufferSourceNode>();
-  constructor() {
+  private callbacks: LiveManagerCallbacks;
+  private isMuted: boolean = false;
+  constructor(callbacks: LiveManagerCallbacks) {
     this.ai = new GoogleGenAI({
       apiKey: process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY,
     });
+
+    this.callbacks = callbacks;
   }
 
   async startSession() {
-    console.log("Starting live session...");
-    const config = {
-      responseModalities: [Modality.AUDIO],
-      systemInstruction:
-        "You are a helpful assistant that provides concise answers.",
-    };
-    this.activeSession = await this.ai.live.connect({
-      model: MODEL,
-      config: config,
-      callbacks: {
-        onopen: () => console.log("Connected to live session"),
-        onmessage: this.handleMessage.bind(this),
-        onerror: (error) => console.error("Live session error:", error),
-        onclose: () => console.log("Live session closed"),
-      },
-    });
-
-    this.inputAudioContext = new AudioContext({
-      sampleRate: INPUT_SAMPLE_RATE,
-    });
-    this.outputAudioContext = new AudioContext({
-      sampleRate: OUTPUT_SAMPLE_RATE,
-    });
-
-    if (this.inputAudioContext.state === "suspended") {
-      await this.inputAudioContext.resume();
-    }
-
-    if (this.outputAudioContext.state === "suspended") {
-      await this.outputAudioContext.resume();
-    }
-
-    this.outputNode = this.outputAudioContext.createGain();
-
-    this.outputNode.connect(this.outputAudioContext.destination);
-
-    await this.inputAudioContext.audioWorklet.addModule(
-      "/worklets/mic-processor.js",
-    );
-
-    this.workletNode = new AudioWorkletNode(
-      this.inputAudioContext,
-      "mic-processor",
-    );
-
-    this.workletNode.connect(this.inputAudioContext.destination);
-
-    this.workletNode.port.onmessage = (event) => {
-      const pcmBlob = createPCMBlob(event.data as Float32Array);
-
-      this.activeSession?.sendRealtimeInput({
-        audio: pcmBlob,
+    try {
+      console.log("Starting live session...");
+      this.callbacks.onStateChange(ConnectionState.CONNECTING);
+      const config = {
+        responseModalities: [Modality.AUDIO],
+        systemInstruction:
+          "You are a helpful assistant that provides concise answers.",
+      };
+      this.activeSession = await this.ai.live.connect({
+        model: MODEL,
+        config: config,
+        callbacks: {
+          onopen: () => {
+            this.callbacks.onStateChange(ConnectionState.CONNECTED);
+          },
+          onmessage: this.handleMessage.bind(this),
+          onerror: (error) => {
+            this.callbacks.onStateChange(ConnectionState.ERROR);
+            this.callbacks.onError("Connection error. Please try again.");
+          },
+          onclose: () => {
+            this.callbacks.onStateChange(ConnectionState.DISCONNECTED);
+          },
+        },
       });
-    };
 
-    this.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
+      this.inputAudioContext = new AudioContext({
         sampleRate: INPUT_SAMPLE_RATE,
-        channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: false,
-        autoGainControl: true,
-      },
-    });
+      });
+      this.outputAudioContext = new AudioContext({
+        sampleRate: OUTPUT_SAMPLE_RATE,
+      });
 
-    this.inputSource = this.inputAudioContext.createMediaStreamSource(
-      this.mediaStream,
-    );
+      if (this.inputAudioContext.state === "suspended") {
+        await this.inputAudioContext.resume();
+      }
 
-    this.inputSource.connect(this.workletNode);
+      if (this.outputAudioContext.state === "suspended") {
+        await this.outputAudioContext.resume();
+      }
+
+      this.outputNode = this.outputAudioContext.createGain();
+
+      this.outputNode.connect(this.outputAudioContext.destination);
+
+      await this.inputAudioContext.audioWorklet.addModule(
+        "/worklets/mic-processor.js",
+      );
+
+      this.workletNode = new AudioWorkletNode(
+        this.inputAudioContext,
+        "mic-processor",
+      );
+
+      this.workletNode.connect(this.inputAudioContext.destination);
+
+      this.workletNode.port.onmessage = (event) => {
+        const pcmBlob = createPCMBlob(event.data as Float32Array);
+
+        this.activeSession?.sendRealtimeInput({
+          audio: pcmBlob,
+        });
+      };
+
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          sampleRate: INPUT_SAMPLE_RATE,
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: false,
+          autoGainControl: true,
+        },
+      });
+
+      this.inputSource = this.inputAudioContext.createMediaStreamSource(
+        this.mediaStream,
+      );
+
+      this.inputSource.connect(this.workletNode);
+    } catch (error) {
+      this.callbacks.onStateChange(ConnectionState.ERROR);
+      this.callbacks.onError("Failed to start session. Please try again.");
+    }
   }
 
   async handleMessage(message: LiveServerMessage) {
@@ -159,5 +177,13 @@ export class LiveManager {
     if (this.outputAudioContext) {
       this.nextStartTime = this.outputAudioContext?.currentTime;
     }
+  }
+
+  async setMute(isMuted: boolean) {
+    this.isMuted = isMuted;
+
+    this.mediaStream?.getAudioTracks().forEach((track) => {
+      track.enabled = !isMuted;
+    });
   }
 }

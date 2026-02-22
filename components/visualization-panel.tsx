@@ -3,10 +3,13 @@
 import Image from "next/image";
 import { Orb } from "@/components/ui/orb";
 import { LiveWaveform } from "./ui/live-waveform";
+import { useAudioStore } from "@/store/useAudioStore";
+import { ConnectionState } from "@/types";
 
 function VisualizationPanel() {
-  const isConnected = true;
-  const isConnecting = false;
+  const { connectionState, isMuted } = useAudioStore();
+  const isConnected = connectionState === ConnectionState.CONNECTED;
+  const isConnecting = connectionState === ConnectionState.CONNECTING;
   const agentState = "talking";
 
   // Logic to pulsate the logo based on output volume
@@ -52,7 +55,7 @@ function VisualizationPanel() {
 
       <div className="h-24 w-full max-w-xs sm:max-w-md flex items-center justify-center mt-8 opacity-80 z-10">
         <LiveWaveform
-          active={isConnected}
+          active={isConnected && !isMuted}
           processing={isConnecting}
           mode="static"
           barColor={"#ffa809"}
