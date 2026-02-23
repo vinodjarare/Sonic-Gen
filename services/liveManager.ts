@@ -4,7 +4,7 @@ import {
   decodeAudioData,
 } from "@/lib/audioUtils";
 import { INPUT_SAMPLE_RATE, MODEL, OUTPUT_SAMPLE_RATE } from "@/lib/constants";
-import { ConnectionState, LiveManagerCallbacks } from "@/types";
+import { ConnectConfig, ConnectionState, LiveManagerCallbacks } from "@/types";
 import {
   GoogleGenAI,
   LiveServerMessage,
@@ -35,16 +35,22 @@ export class LiveManager {
     this.callbacks = callbacks;
   }
 
-  async startSession() {
+  async startSession(connectConfig: ConnectConfig) {
     try {
       console.log("Starting live session...");
       this.callbacks.onStateChange(ConnectionState.CONNECTING);
       const config = {
         responseModalities: [Modality.AUDIO],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName: connectConfig.selected_assistant_voice,
+            },
+          },
+        },
         outputAudioTranscription: {},
         inputAudioTranscription: {},
-        systemInstruction:
-          "You are a helpful assistant that provides concise answers.",
+        systemInstruction: this.generateSystemPrompt(connectConfig),
       };
       this.activeSession = await this.ai.live.connect({
         model: MODEL,
@@ -121,6 +127,25 @@ export class LiveManager {
       this.callbacks.onStateChange(ConnectionState.ERROR);
       this.callbacks.onError("Failed to start session. Please try again.");
     }
+  }
+
+  generateSystemPrompt(config: ConnectConfig) {
+    return `
+    ROLE: You are an expert language tutor, Your name is "LinguaBuddy".
+
+    GOAL: Help the user improve their proficiency in ${config.selected_launguage_name} (${config.selected_launguage_region}).
+    TOPIC: ${config.selected_topic}.
+    USER LEVEL: ${config.selected_proefficent_level}.
+
+    INSTRUCTIONS:
+    1.  **Strictly** speak in ${config.selected_launguage_name}. Only use English if the user is completely stuck or asks for a translation.
+    2.  **Correction Mode**:
+        - If the user makes a grammar or pronunciation mistake, gently correct it *first*, then continue the conversation.
+        - Format: "Small tip: In ${config.selected_launguage_name} we say [Correction]. Anyway, [Response]?"
+    3.  **Conversation Flow**:
+        - Keep responses concise (1-3 sentences).
+        - Ask open-ended questions to keep the user talking.
+    `;
   }
 
   async handleMessage(message: LiveServerMessage) {
@@ -210,5 +235,21 @@ export class LiveManager {
     this.mediaStream?.getAudioTracks().forEach((track) => {
       track.enabled = !isMuted;
     });
+  }
+
+  disconnect() {
+    this.stopAllAudio();
+
+    if (this.activeSession) {
+      this.activeSession.close();
+      this.activeSession = null;
+    }
+
+    this.inputSource?.disconnect();
+    this.workletNode?.disconnect();
+    this.inputAudioContext?.close();
+    this.outputAudioContext?.close();
+
+    this.callbacks.onStateChange(ConnectionState.DISCONNECTED);
   }
 }
