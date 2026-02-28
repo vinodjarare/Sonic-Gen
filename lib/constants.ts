@@ -26,6 +26,7 @@ export const AVAILABLE_LANGUAGES = [
   { id: "zh-CN", name: "Chinese", region: "China (Mandarin)", code: "zh-CN" },
   { id: "hi-IN", name: "Hindi", region: "India", code: "hi-IN" },
   { id: "pt-BR", name: "Portuguese", region: "Brazil", code: "pt-BR" },
+  { id: "mr-IN", name: "Marathi", region: "India", code: "mr-IN" }
 ];
 
 export const AVAILABLE_VOICES = [
@@ -40,16 +41,21 @@ export const AVAILABLE_PROFICIENCY_LEVELS = [
   {
     id: "basic",
     label: "Basic",
-    description: "I can have basic conversations",
+    description: "Understand simple phrases and hold basic conversations",
   },
   {
     id: "intermediate",
     label: "Intermediate",
-    description: "I can talk about various topics",
+    description: "Discuss a variety of everyday topics with reasonable fluency",
   },
   {
     id: "advanced",
     label: "Top Class",
-    description: "I can discuss most topics in detail",
+    description: "Engage in detailed discussions on complex topics with confidence",
+  },
+  {
+    id: "native",
+    label: "Native",
+    description: "Near-native fluency with ability to discuss any topic naturally",
   },
 ];

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useTheme } from "next-themes";
 import { Orb } from "@/components/ui/orb";
 import { LiveWaveform } from "./ui/live-waveform";
 import { useAudioStore } from "@/store/useAudioStore";
@@ -8,23 +9,31 @@ import { ConnectionState } from "@/types";
 
 function VisualizationPanel() {
   const { connectionState, isMuted } = useAudioStore();
+  const { resolvedTheme } = useTheme();
   const isConnected = connectionState === ConnectionState.CONNECTED;
   const isConnecting = connectionState === ConnectionState.CONNECTING;
   const agentState = "talking";
+  const isDark = resolvedTheme === "dark";
 
-  // Logic to pulsate the logo based on output volume
-  // Base scale is 1. We add a fraction of the audio level.
-  // We clamp the level to avoid massive explosions of the logo if audio peaks.
+  // Light mode: amber → pale gold — vibrant mid-tones, no dark muddy values
+  // Dark mode: bright yellow → bright yellow keeps the original glowing look
+  const orbColors: [string, string] = isDark
+    ? ["#FFD439", "#FFD439"]
+    : ["#F59E0B", "#FCD34D"];
+
   const activeScale = 1;
   const logoScale = isConnected && agentState === "talking" ? activeScale : 1;
 
   return (
     <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-3xl -mt-16">
       <div className="relative w-64 h-64 sm:w-96 sm:h-96 flex items-center justify-center">
+        {/* Ambient warm glow — light mode only, gives the orb a visual ground */}
+        <div className="absolute inset-0 z-0 rounded-full bg-amber-300/30 blur-3xl scale-110 dark:hidden pointer-events-none" />
+
         {/* The Orb Background */}
         <div className="absolute inset-0 z-10 flex items-center justify-center">
           <Orb
-            colors={["#FFD439", "#FFD439"]}
+            colors={orbColors}
             agentState={isConnected ? agentState : "thinking"}
             volumeMode="manual"
             manualInput={isConnected ? 1 : 0}

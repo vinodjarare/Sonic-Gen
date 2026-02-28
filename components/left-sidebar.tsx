@@ -21,6 +21,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import {Avatar, AvatarBadge, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
+
 import { ModeToggle } from "@/components/mode-toggle";
 
 import {
@@ -162,8 +164,10 @@ function LeftSidebar() {
       <div className="flex-none border-t bg-background p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Palette className="h-3.5 w-3.5" />
-            <span>Appearance</span>
+            <Avatar  className="h-5 w-5">
+              <AvatarImage src="/logo.png" alt="Sonic Gen Avatar" />
+              <AvatarFallback>SG</AvatarFallback>
+            </Avatar>
           </div>
           <ModeToggle />
         </div>

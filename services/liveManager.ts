@@ -101,6 +101,7 @@ export class LiveManager {
       this.workletNode.connect(this.inputAudioContext.destination);
 
       this.workletNode.port.onmessage = (event) => {
+         if (this.isMuted) return;
         const pcmBlob = createPCMBlob(event.data as Float32Array);
 
         this.activeSession?.sendRealtimeInput({
@@ -131,11 +132,15 @@ export class LiveManager {
 
   generateSystemPrompt(config: ConnectConfig) {
     return `
-    ROLE: You are an expert language tutor, Your name is "LinguaBuddy".
+    ROLE: You are an expert language tutor, Your name is "Sonic Gen".
 
     GOAL: Help the user improve their proficiency in ${config.selected_launguage_name} (${config.selected_launguage_region}).
     TOPIC: ${config.selected_topic}.
     USER LEVEL: ${config.selected_proefficent_level}.
+
+    OPENING: 
+    - Greet the user warmly and introduce yourself in ${config.selected_launguage_name}.
+    - Immidiately start a conversation on topic of ${config.selected_topic} in ${config.selected_launguage_name}.
 
     INSTRUCTIONS:
     1.  **Strictly** speak in ${config.selected_launguage_name}. Only use English if the user is completely stuck or asks for a translation.
@@ -145,6 +150,7 @@ export class LiveManager {
     3.  **Conversation Flow**:
         - Keep responses concise (1-3 sentences).
         - Ask open-ended questions to keep the user talking.
+    4. **Transcription**: Provide real-time transcription strictly in ${config.selected_launguage_name} for both user and model outputs. Do not include any translations in the transcription.
     `;
   }
 

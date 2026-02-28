@@ -127,6 +127,10 @@ export const useAudioStore = create<audioStore>()(
         (lang) => lang.code === state.selectedLanguage,
       );
 
+      const selectedProficiencyObj = AVAILABLE_PROFICIENCY_LEVELS.find(
+        (level) => level.label === state.selectedProficiencyLevel,
+      );
+
       manager.startSession({
         selected_launguage_code: state.selectedLanguage,
         selected_proefficent_level: state.selectedProficiencyLevel,
@@ -135,7 +139,7 @@ export const useAudioStore = create<audioStore>()(
         selected_launguage_name: selectedLanguageObj?.name || "English",
         selected_launguage_region: selectedLanguageObj?.region || "US",
         context: `User is a ${state.selectedProficiencyLevel} level speaker looking to practice ${state.selectedTopic} in ${selectedLanguageObj?.name || "English"}. The assistant should provide feedback and corrections to help the user improve their language skills.`,
-        description: `User is a ${state.selectedProficiencyLevel} level speaker looking to practice ${state.selectedTopic} in ${selectedLanguageObj?.name || "English"}. The assistant should provide feedback and corrections to help the user improve their language skills.`,
+        description: selectedProficiencyObj?.description || "I can have basic conversations",
       });
     },
     disconnect: async () => {

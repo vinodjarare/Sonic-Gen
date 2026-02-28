@@ -18,13 +18,21 @@ const App = () => {
         </div>
 
         <main className="flex-1 relative flex flex-col min-w-0 overflow-hidden">
+          {/* Dot grid — dark dots for light mode, white dots for dark mode */}
           <div
-            className="absolute inset-0 opacity-[0.05]"
+            className="absolute inset-0 dark:hidden"
+            style={{
+              backgroundImage: "radial-gradient(oklch(0 0 0 / 0.07) 1px, transparent 1px)",
+              backgroundSize: "20px 20px",
+            }}
+          />
+          <div
+            className="absolute inset-0 hidden dark:block opacity-[0.05]"
             style={{
               backgroundImage: "radial-gradient(#fff 1px, transparent 1px)",
               backgroundSize: "20px 20px",
             }}
-          ></div>
+          />
           {/* Top Status Bar */}
           <div className="absolute top-4 left-0 right-0 z-10 flex justify-center pointer-events-none">
             <StatusPanel />
