@@ -165,7 +165,7 @@ function LeftSidebar() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <Avatar  className="h-5 w-5">
-              <AvatarImage src="/logo.png" alt="Sonic Gen Avatar" />
+              <AvatarImage src="/logo.png" alt="Sonic Gen Avatar" sizes="20px" />
               <AvatarFallback>SG</AvatarFallback>
             </Avatar>
           </div>

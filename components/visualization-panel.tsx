@@ -57,6 +57,7 @@ function VisualizationPanel() {
               src="/logo.png"
               alt="Agent Logo"
               className="w-full h-full object-cover"
+              sizes="160px"
             />
           </div>
         </div>

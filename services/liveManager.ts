@@ -27,6 +27,9 @@ export class LiveManager {
   private isMuted: boolean = false;
   private inputTranscription: string = "";
   private outputTranscription: string = "";
+  private disconnecting: boolean = false;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private analyserNode: AnalyserNode | null = null;
   constructor(callbacks: LiveManagerCallbacks) {
     this.ai = new GoogleGenAI({
       apiKey: process.env.NEXT_PUBLIC_GOOGLE_GEMINI_API_KEY,
@@ -36,6 +39,9 @@ export class LiveManager {
   }
 
   async startSession(connectConfig: ConnectConfig) {
+    this.disconnecting = false;
+    this.inputTranscription = "";
+    this.outputTranscription = "";
     try {
       console.log("Starting live session...");
       this.callbacks.onStateChange(ConnectionState.CONNECTING);
@@ -64,8 +70,25 @@ export class LiveManager {
             this.callbacks.onStateChange(ConnectionState.ERROR);
             this.callbacks.onError("Connection error. Please try again.");
           },
-          onclose: () => {
-            this.callbacks.onStateChange(ConnectionState.DISCONNECTED);
+          onclose: (event) => {
+            // Log the specific closure details
+            console.log(`[Gemini Live] Connection Closed:`);
+            console.log(`- Code: ${event.code}`); // e.g., 1000 (Normal), 1006 (Abnormal)
+            console.log(`- Reason: ${event.reason || "No reason provided"}`);
+            console.log(`- Was Clean: ${event.wasClean}`);
+
+            if (!this.disconnecting && event.code !== 1000) {
+              this.reconnectTimer = setTimeout(() => {
+                this.reconnectTimer = null;
+                this.startSession(connectConfig);
+              }, 1000); // Reconnect after 1 second
+            } else {
+              // Update your application state
+              this.callbacks.onStateChange(ConnectionState.DISCONNECTED);
+
+              // Clean up the session reference so it doesn't point to a dead connection
+              this.activeSession = null;
+            }
           },
         },
       });
@@ -125,6 +148,7 @@ export class LiveManager {
 
       this.inputSource.connect(this.workletNode);
     } catch (error) {
+      console.error("[LiveManager] startSession error:", error);
       this.callbacks.onStateChange(ConnectionState.ERROR);
       this.callbacks.onError("Failed to start session. Please try again.");
     }
@@ -134,23 +158,23 @@ export class LiveManager {
     return `
     ROLE: You are an expert language tutor, Your name is "Sonic Gen".
 
-    GOAL: Help the user improve their proficiency in ${config.selected_launguage_name} (${config.selected_launguage_region}).
+    GOAL: Help the user improve their proficiency in ${config.selected_language_name} (${config.selected_language_region}).
     TOPIC: ${config.selected_topic}.
-    USER LEVEL: ${config.selected_proefficent_level}.
+    USER LEVEL: ${config.selected_proficiency_level}.
 
-    OPENING: 
-    - Greet the user warmly and introduce yourself in ${config.selected_launguage_name}.
-    - Immidiately start a conversation on topic of ${config.selected_topic} in ${config.selected_launguage_name}.
+    OPENING:
+    - Greet the user warmly and introduce yourself in ${config.selected_language_name}.
+    - Immediately start a conversation on topic of ${config.selected_topic} in ${config.selected_language_name}.
 
     INSTRUCTIONS:
-    1.  **Strictly** speak in ${config.selected_launguage_name}. Only use English if the user is completely stuck or asks for a translation.
+    1.  **Strictly** speak in ${config.selected_language_name}. Only use English if the user is completely stuck or asks for a translation.
     2.  **Correction Mode**:
         - If the user makes a grammar or pronunciation mistake, gently correct it *first*, then continue the conversation.
-        - Format: "Small tip: In ${config.selected_launguage_name} we say [Correction]. Anyway, [Response]?"
+        - Format: "Small tip: In ${config.selected_language_name} we say [Correction]. Anyway, [Response]?"
     3.  **Conversation Flow**:
         - Keep responses concise (1-3 sentences).
         - Ask open-ended questions to keep the user talking.
-    4. **Transcription**: Provide real-time transcription strictly in ${config.selected_launguage_name} for both user and model outputs. Do not include any translations in the transcription.
+    4. **Transcription**: Provide real-time transcription strictly in ${config.selected_language_name} for both user and model outputs. Do not include any translations in the transcription.
     `;
   }
 
@@ -244,6 +268,13 @@ export class LiveManager {
   }
 
   disconnect() {
+    this.disconnecting = true;
+
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+
     this.stopAllAudio();
 
     if (this.activeSession) {

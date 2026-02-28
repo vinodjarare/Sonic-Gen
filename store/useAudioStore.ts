@@ -6,7 +6,6 @@ import {
 } from "@/lib/constants";
 import { LiveManager } from "@/services/liveManager";
 import { ConnectionState, TranscriptItem } from "@/types";
-import { connect } from "http2";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 
@@ -132,12 +131,12 @@ export const useAudioStore = create<audioStore>()(
       );
 
       manager.startSession({
-        selected_launguage_code: state.selectedLanguage,
-        selected_proefficent_level: state.selectedProficiencyLevel,
+        selected_language_code: state.selectedLanguage,
+        selected_proficiency_level: state.selectedProficiencyLevel,
         selected_topic: state.selectedTopic,
         selected_assistant_voice: state.selectedAssistantVoice,
-        selected_launguage_name: selectedLanguageObj?.name || "English",
-        selected_launguage_region: selectedLanguageObj?.region || "US",
+        selected_language_name: selectedLanguageObj?.name || "English",
+        selected_language_region: selectedLanguageObj?.region || "US",
         context: `User is a ${state.selectedProficiencyLevel} level speaker looking to practice ${state.selectedTopic} in ${selectedLanguageObj?.name || "English"}. The assistant should provide feedback and corrections to help the user improve their language skills.`,
         description: selectedProficiencyObj?.description || "I can have basic conversations",
       });

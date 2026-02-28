@@ -12,53 +12,53 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-const TITLE = "SonicGen AI";
-const DESCRIPTION = "Learn languages by speaking";
-const BASE_URL = "https://SonicGenai.vercel.app";
+// const TITLE = "SonicGen AI";
+// const DESCRIPTION = "Learn languages by speaking";
+// const BASE_URL = "https://SonicGenai.vercel.app";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(BASE_URL),
-  title: TITLE,
-  description: DESCRIPTION,
-  keywords: "SonicGen,SonicGenai",
-  authors: [
-    {
-      name: "Vinod Jarare",
-      url: BASE_URL,
-    },
-  ],
-  creator: "Vinod Jarare",
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: BASE_URL,
-    title: TITLE,
-    description: DESCRIPTION,
-    siteName: TITLE,
-    images: [
-      {
-        url: `${BASE_URL}/og.jpg`,
-        width: 1200,
-        height: 630,
-        alt: TITLE,
-      },
-    ],
-  },
+// export const metadata: Metadata = {
+//   metadataBase: new URL(BASE_URL),
+//   title: TITLE,
+//   description: DESCRIPTION,
+//   keywords: "SonicGen,SonicGenai",
+//   authors: [
+//     {
+//       name: "Vinod Jarare",
+//       url: BASE_URL,
+//     },
+//   ],
+//   creator: "Vinod Jarare",
+//   openGraph: {
+//     type: "website",
+//     locale: "en_US",
+//     url: BASE_URL,
+//     title: TITLE,
+//     description: DESCRIPTION,
+//     siteName: TITLE,
+//     images: [
+//       {
+//         url: `${BASE_URL}/og.jpg`,
+//         width: 1200,
+//         height: 630,
+//         alt: TITLE,
+//       },
+//     ],
+//   },
 
-  twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
-    creator: "@vinod",
-    images: [`${BASE_URL}/og.jpg`],
-  },
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon-16x16.png",
-    apple: "/apple-touch-icon.png",
-  },
-  manifest: `${BASE_URL}/site.webmanifest`,
-};
+//   twitter: {
+//     card: "summary_large_image",
+//     title: TITLE,
+//     description: DESCRIPTION,
+//     creator: "@vinod",
+//     images: [`${BASE_URL}/og.jpg`],
+//   },
+//   icons: {
+//     icon: "/favicon.ico",
+//     shortcut: "/favicon-16x16.png",
+//     apple: "/apple-touch-icon.png",
+//   },
+//   manifest: `${BASE_URL}/site.webmanifest`,
+// };
 
 export default function RootLayout({
   children,
